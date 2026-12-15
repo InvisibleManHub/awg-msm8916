@@ -41,15 +41,8 @@ jobs:
 
       - name: Build kmod-amneziawg and packages for hmuf02v5
         run: |
-          cp diffconfigs/hmuf02v5 openwrt/.config
-          make -C openwrt defconfig
-          make -C openwrt tools/install -j$(nproc)
-          make -C openwrt toolchain/install -j$(nproc)
-          ./build.sh kmod kmod-amneziawg hmuf02v5
-          ./build.sh package amneziawg-tools hmuf02v5
-          ./build.sh package luci-proto-amneziawg hmuf02v5
-          ./build.sh package luci-i18n-amneziawg-ru hmuf02v5 || true
-
+          ./build.sh --help || ./build.sh help || head -n 60 build.sh
+          ./build.sh firmware hmuf02v5 || ./build.sh build hmuf02v5
 
       - name: Collect compiled APK packages
         run: |
