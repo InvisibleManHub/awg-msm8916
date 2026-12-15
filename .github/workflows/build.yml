@@ -1,3 +1,4 @@
+
 name: Build AmneziaWG v3.1 for msm8916
 
 on:
@@ -16,8 +17,8 @@ jobs:
 
       - name: Download akbar-npj OpenWrt SDK
         run: |
-          SDK_URL=$(curl -s https://github.com | \
-            jq -r '.assets[] | select(.name | test("openwrt-sdk.*\\.tar\\.(zst|xz|gz)$")) | .browser_download_url' | head -n 1)
+          API_URL="https://api.github.com/repos/akbar-npj/msm8916-openwrt/releases/tags/v25.12.6-r10"
+          SDK_URL=$(curl -s "$API_URL" | jq -r '.assets[] | select(.name | test("openwrt-sdk.*\\.tar\\.(zst|xz|gz)$")) | .browser_download_url' | head -n 1)
           echo "Downloading SDK from: $SDK_URL"
           wget -q "$SDK_URL" -O sdk_archive
           mkdir sdk
@@ -26,7 +27,8 @@ jobs:
       - name: Add AmneziaWG v3.1 feed and update
         run: |
           cd sdk
-          echo "src-git amneziawg https://github.com" >> feeds.conf.default
+          FEED_REPO="https://github.com/Slava-Shchipunov/awg-openwrt.git"
+          echo "src-git amneziawg $FEED_REPO" >> feeds.conf.default
           ./scripts/feeds update amneziawg
           ./scripts/feeds install -a -p amneziawg
           make defconfig
@@ -45,4 +47,3 @@ jobs:
           path: |
             sdk/bin/targets/msm89xx/msm8916/packages/*amneziawg*.apk
             sdk/bin/packages/aarch64_generic/amneziawg/*amneziawg*.apk
-
