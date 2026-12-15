@@ -13,29 +13,34 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential clang flex bison g++ gawk \
           gcc-multilib g++-multilib gettext git libncurses5-dev libssl-dev \
-          python3-setuptools rsync swig unzip zlib1g-dev file wget zstd jq curl
+          python3-setuptools rsync swig unzip zlib1g-dev file wget zstd
 
-      - name: Download akbar-npj OpenWrt SDK
-        run: |
-          API_URL="https://api.github.com/repos/akbar-npj/msm8916-openwrt/releases/tags/v25.12.6-r10"
-          SDK_URL=$(curl -s "$API_URL" | jq -r '.assets[] | select(.name | test("openwrt-sdk.*\\.tar\\.(zst|xz|gz)$")) | .browser_download_url' | head -n 1)
-          echo "Downloading SDK from: $SDK_URL"
-          wget -q "$SDK_URL" -O sdk_archive
-          mkdir sdk
-          tar -xf sdk_archive -C sdk --strip-components=1
+      - name: Checkout akbar-npj/msm8916-openwrt
+        uses: actions/checkout@v4
+        with:
+          repository: akbar-npj/msm8916-openwrt
+          ref: v25.12.6-r10
 
-      - name: Add AmneziaWG v3.1 feed and update
+      - name: Prepare OpenWrt buildroot and add AmneziaWG v3.1 feed
         run: |
-          cd sdk
-          FEED_REPO="https://github.com/Slava-Shchipunov/awg-openwrt.git"
-          echo "src-git amneziawg $FEED_REPO" >> feeds.conf.default
+          chmod +x *.sh
+          ./build.sh --prepare || true
+          cd openwrt
+          echo "src-git amneziawg https://github.com/Slava-Shchipunov/awg-openwrt.git" >> feeds.conf.default
           ./scripts/feeds update amneziawg
           ./scripts/feeds install -a -p amneziawg
+          echo "CONFIG_PACKAGE_kmod-amneziawg=m" >> .config
+          echo "CONFIG_PACKAGE_amneziawg-tools=m" >> .config
+          echo "CONFIG_PACKAGE_luci-proto-amneziawg=m" >> .config
+          echo "CONFIG_PACKAGE_luci-i18n-amneziawg-ru=m" >> .config
           make defconfig
 
-      - name: Compile AmneziaWG packages
+      - name: Compile toolchain, kernel and AmneziaWG packages
         run: |
-          cd sdk
+          cd openwrt
+          make tools/compile -j$(nproc)
+          make toolchain/compile -j$(nproc)
+          make target/linux/compile -j$(nproc)
           make package/kmod-amneziawg/compile V=s
           make package/amneziawg-tools/compile V=s
           make package/luci-proto-amneziawg/compile V=s
@@ -45,5 +50,5 @@ jobs:
         with:
           name: amneziawg-v3.1-msm8916
           path: |
-            sdk/bin/targets/msm89xx/msm8916/packages/*amneziawg*.apk
-            sdk/bin/packages/aarch64_generic/amneziawg/*amneziawg*.apk
+            openwrt/bin/targets/msm89xx/msm8916/packages/*amneziawg*.apk
+            openwrt/bin/packages/aarch64_generic/amneziawg/*amneziawg*.apk
