@@ -1,0 +1,60 @@
+name: Build AmneziaWG v3.1 for hmuf02v5
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Тег/ветка akbar-npj/msm8916-openwrt'
+        required: true
+        default: 'v25.12.6-r10'
+        type: string
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang flex bison g++ gawk \
+            gcc-multilib g++-multilib gettext git libncurses5-dev libssl-dev \
+            python3-setuptools rsync swig unzip zlib1g-dev file wget zstd jq
+
+      - name: Checkout akbar-npj/msm8916-openwrt
+        uses: actions/checkout@v4
+        with:
+          repository: akbar-npj/msm8916-openwrt
+          ref: ${{ github.event.inputs.release_tag }}
+
+      - name: Prepare OpenWrt tree and add AmneziaWG v3.1 feed
+        run: |
+          chmod +x *.sh
+          ./build.sh prepare
+          echo "src-git amneziawg https://github.com" >> openwrt/feeds.conf.default
+          ./openwrt/scripts/feeds update amneziawg
+          ./openwrt/scripts/feeds install -a -p amneziawg
+          echo "CONFIG_PACKAGE_kmod-amneziawg=m" >> diffconfigs/hmuf02v5
+          echo "CONFIG_PACKAGE_amneziawg-tools=m" >> diffconfigs/hmuf02v5
+          echo "CONFIG_PACKAGE_luci-proto-amneziawg=m" >> diffconfigs/hmuf02v5
+          echo "CONFIG_PACKAGE_luci-i18n-amneziawg-ru=m" >> diffconfigs/hmuf02v5
+
+      - name: Build kmod-amneziawg and packages for hmuf02v5
+        run: |
+          ./build.sh kmod kmod-amneziawg hmuf02v5
+          ./build.sh package amneziawg-tools hmuf02v5
+          ./build.sh package luci-proto-amneziawg hmuf02v5
+          ./build.sh package luci-i18n-amneziawg-ru hmuf02v5 || true
+
+      - name: Collect compiled APK packages
+        run: |
+          mkdir -p artifacts_out
+          find openwrt/bin -type f -name "*amneziawg*.apk" -exec cp -v {} artifacts_out/ \;
+          ls -lh artifacts_out/
+
+      - name: Upload compiled packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: amneziawg-v3.1-hmuf02v5-${{ github.event.inputs.release_tag }}
+          path: artifacts_out/*.apk
+          if-no-files-found: error
