@@ -1,4 +1,4 @@
-name: Build AmneziaWG v3.1 for msm8916
+name: Build AmneziaWG v3.1 for msm8916 PACK
 
 on:
   workflow_dispatch:
