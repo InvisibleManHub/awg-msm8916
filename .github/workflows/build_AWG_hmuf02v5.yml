@@ -31,7 +31,7 @@ jobs:
         run: |
           chmod +x *.sh
           ./build.sh prepare
-          echo "src-git amneziawg https://github.com" >> openwrt/feeds.conf.default
+          echo "src-git amneziawg https://github.com/Slava-Shchipunov/awg-openwrt.git" >> openwrt/feeds.conf.default
           ./openwrt/scripts/feeds update amneziawg
           ./openwrt/scripts/feeds install -a -p amneziawg
           echo "CONFIG_PACKAGE_kmod-amneziawg=m" >> diffconfigs/hmuf02v5
